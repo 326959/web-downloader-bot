@@ -1,8 +1,8 @@
-name: Run Bot
+name: Trigger Bot
 on:
-  schedule:
-    - cron: '0 * * * *' # ירוץ כל שעה
-  workflow_dispatch: # מאפשר לך להריץ ידנית בלחיצת כפתור
+  repository_dispatch:
+    types: [new-form-submission]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -14,7 +14,7 @@ jobs:
         with: {python-version: '3.9'}
       - name: Install dependencies
         run: pip install requests beautifulsoup4 google-api-python-client google-auth
-      - name: Run script
+      - name: Run bot
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
