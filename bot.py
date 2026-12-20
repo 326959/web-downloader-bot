@@ -6,7 +6,7 @@ from googleapiclient.discovery import build
 from google.oauth2 import service_account
 from googleapiclient.http import MediaFileUpload
 
-# טעינת הגדרות מהסביבה
+# טעינת הגדרות
 SERVICE_ACCOUNT_INFO = json.loads(os.environ['GCP_SA_KEY'])
 SPREADSHEET_ID = os.environ['SPREADSHEET_ID']
 PARENT_FOLDER_ID = os.environ['FOLDER_ID']
@@ -45,12 +45,12 @@ def process_url(url, row_index):
                     upload_to_drive(fname, folder_id)
                 except: continue
         
-        # עדכון הגיליון
-        sheets_service.spreadsheets().values().update(spreadsheetId=SPREADSHEET_ID, range=f'Sheet1!D{row_index}', valueInputOption='RAW', body={'values': [['DONE']]}).execute()
+        # עדכון הגיליון בעמודה C
+        sheets_service.spreadsheets().values().update(spreadsheetId=SPREADSHEET_ID, range=f'Sheet1!C{row_index}', valueInputOption='RAW', body={'values': [['DONE']]}).execute()
     except Exception as e: print(f"Error: {e}")
 
-# ריצה
-sheet = sheets_service.spreadsheets().values().get(spreadsheetId=SPREADSHEET_ID, range='Sheet1!C2:D100').execute()
+# ריצה: מחפש ב-B, כותב ב-C
+sheet = sheets_service.spreadsheets().values().get(spreadsheetId=SPREADSHEET_ID, range='Sheet1!B2:C100').execute()
 for i, row in enumerate(sheet.get('values', [])):
     if len(row) < 2 or row[1] != 'DONE':
         process_url(row[0], i + 2)
