@@ -1,20 +1,24 @@
-name: Trigger Bot
+name: Auto Downloader
 on:
-  repository_dispatch:
-    types: [new-form-submission]
+  schedule:
+    - cron: '* * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: bot-group
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v4
         with: {python-version: '3.9'}
       - name: Install dependencies
         run: pip install requests beautifulsoup4 google-api-python-client google-auth
-      - name: Run bot
+      - name: Run script
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
