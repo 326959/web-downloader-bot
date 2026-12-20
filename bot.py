@@ -1,14 +1,14 @@
 import os
-import pickle
-import base64
+import json
 import requests
 from bs4 import BeautifulSoup
 from googleapiclient.discovery import build
+from google.oauth2.credentials import Credentials
 from googleapiclient.http import MediaFileUpload
 
-# טעינת הטוקן מה-Secrets
-token_base64 = os.environ['TOKEN_PICKLE']
-creds = pickle.loads(base64.b64decode(token_base64))
+# טעינת ההרשאות מה-JSON ב-Secret
+creds_data = json.loads(os.environ['TOKEN_JSON'])
+creds = Credentials.from_authorized_user_info(creds_data)
 
 drive_service = build('drive', 'v3', credentials=creds)
 sheets_service = build('sheets', 'v4', credentials=creds)
@@ -36,7 +36,7 @@ def process_url(url, row_index):
             link = tag.get('src') or tag.get('data-src')
             if link and link.startswith('http'):
                 try:
-                    content = requests.get(link, timeout=15).content
+                    content = requests.get(link, timeout=10).content
                     fname = link.split('/')[-1].split('?')[0][-20:]
                     with open(fname, 'wb') as f: f.write(content)
                     upload_to_drive(fname, folder_id)
