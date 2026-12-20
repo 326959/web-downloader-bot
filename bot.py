@@ -15,35 +15,41 @@ creds = service_account.Credentials.from_service_account_info(SERVICE_ACCOUNT_IN
 drive_service = build('drive', 'v3', credentials=creds)
 sheets_service = build('sheets', 'v4', credentials=creds)
 
+def upload_to_drive(filename, folder_id):
+    media = MediaFileUpload(filename)
+    drive_service.files().create(body={'name': filename, 'parents': [folder_id]}, media_body=media).execute()
+    os.remove(filename)
+
 def process_url(url, row_index):
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, timeout=20)
         soup = BeautifulSoup(response.text, 'html.parser')
         
-        # יצירת תיקייה בדרייב בשם האתר
-        folder_metadata = {'name': url.split('//')[-1], 'parents': [PARENT_FOLDER_ID], 'mimeType': 'application/vnd.google-apps.folder'}
-        folder = drive_service.files().create(body=folder_metadata, fields='id').execute()
+        # יצירת תיקייה בשם האתר
+        folder_name = url.split('//')[-1].replace('/', '_')[:30]
+        folder = drive_service.files().create(body={'name': folder_name, 'parents': [PARENT_FOLDER_ID], 'mimeType': 'application/vnd.google-apps.folder'}, fields='id').execute()
         folder_id = folder.get('id')
         
-        # איסוף והורדת תמונות
-        for img in soup.find_all('img'):
-            img_url = img.get('src')
-            if img_url and img_url.startswith('http'):
-                img_data = requests.get(img_url).content
-                filename = img_url.split('/')[-1].split('?')[0]
-                with open(filename, 'wb') as f: f.write(img_data)
-                
-                # העלאה
-                media = MediaFileUpload(filename)
-                drive_service.files().create(body={'name': filename, 'parents': [folder_id]}, media_body=media).execute()
-                os.remove(filename)
+        # 1. שמירת HTML
+        with open("index.html", "w", encoding="utf-8") as f: f.write(response.text)
+        upload_to_drive("index.html", folder_id)
         
-        # עדכון הגיליון כ-DONE
+        # 2. איסוף תמונות וסרטונים
+        for tag in soup.find_all(['img', 'video', 'source']):
+            link = tag.get('src') or tag.get('data-src')
+            if link and link.startswith('http'):
+                try:
+                    content = requests.get(link, timeout=10).content
+                    fname = link.split('/')[-1].split('?')[0][-20:]
+                    with open(fname, 'wb') as f: f.write(content)
+                    upload_to_drive(fname, folder_id)
+                except: continue
+        
+        # עדכון הגיליון
         sheets_service.spreadsheets().values().update(spreadsheetId=SPREADSHEET_ID, range=f'Sheet1!D{row_index}', valueInputOption='RAW', body={'values': [['DONE']]}).execute()
-    except Exception as e:
-        print(f"Error processing {url}: {e}")
+    except Exception as e: print(f"Error: {e}")
 
-# ריצה על שורות לא מטופלות
+# ריצה
 sheet = sheets_service.spreadsheets().values().get(spreadsheetId=SPREADSHEET_ID, range='Sheet1!C2:D100').execute()
 for i, row in enumerate(sheet.get('values', [])):
     if len(row) < 2 or row[1] != 'DONE':
