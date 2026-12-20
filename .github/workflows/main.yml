@@ -1,8 +1,9 @@
 name: Auto Downloader
+
 on:
   schedule:
-    - cron: '* * * * *'
-  workflow_dispatch:
+    - cron: '* * * * *' # ירוץ כל דקה
+  workflow_dispatch:     # מאפשר הרצה ידנית
 
 concurrency:
   group: bot-group
@@ -12,15 +13,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
       - name: Setup Python
         uses: actions/setup-python@v4
-        with: {python-version: '3.11'}
+        with:
+          python-version: '3.11'
+
       - name: Install dependencies
-        run: pip install requests beautifulsoup4 google-api-python-client google-auth
-      - name: Run script
+        run: pip install requests beautifulsoup4 google-api-python-client google-auth-oauthlib
+
+      - name: Run bot script
         env:
-          TOKEN_PICKLE: ${{ secrets.TOKEN_PICKLE }}
+          TOKEN_JSON: ${{ secrets.TOKEN_JSON }}
           SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
           FOLDER_ID: ${{ secrets.FOLDER_ID }}
         run: python bot.py
